@@ -23,7 +23,7 @@ import (
 var version = "dev"
 
 const help = `atomix [--format json|text|raw] [--timeout 60s] COMMAND
-  kb <command> [args...]           Remote business help: atomix kb help
+  kb <command> [args...]           Standalone help: atomix kb help. Managed discovery: atomix capabilities list
   run COMMAND | --command-file FILE | --stdin
   file upload --file FILE --path-name PATH
   file download --code CODE --save-to FILE [--extract-is true|false]
@@ -150,7 +150,10 @@ func (c *client) request(ctx context.Context, method, path, ct string, body io.R
 		return nil, fail(code, fmt.Sprintf("transfer interrupted, check execution status (request %x)", id))
 	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		res.Body.Close()
+		defer res.Body.Close()
+		if res.StatusCode == http.StatusConflict && c.mode == "managed" && method == "POST" && path == c.base+"/files/upload" {
+			return nil, c.uploadConflict(res.Body)
+		}
 		code := 7
 		switch res.StatusCode {
 		case 401:

@@ -168,3 +168,23 @@ func (c *client) file(ctx context.Context, args []string) error {
 	}
 	return json.NewEncoder(os.Stdout).Encode(obj{"path": target, "size": n})
 }
+
+// ManagedFileUpload returns this conflict before it creates a knowledge element.
+func (c *client) uploadConflict(body io.Reader) error {
+	b, err := limited(body, 1<<20)
+	var outcome struct {
+		Code int
+		Data struct {
+			ApprovalID string `json:"approvalId"`
+		}
+	}
+	if err != nil || json.Unmarshal(b, &outcome) != nil || outcome.Code != 409 || outcome.Data.ApprovalID == "" {
+		return fail(9, "invalid managed upload conflict response")
+	}
+	output := os.Stdout
+	if c.format != "json" {
+		output = os.Stderr
+	}
+	fmt.Fprintln(output, string(b))
+	return fail(5, "upload awaits approval; retry the same upload after approval")
+}

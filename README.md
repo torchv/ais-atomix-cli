@@ -23,6 +23,8 @@ printf '%s' '{"query":"审批权限"}' | atomix execute kb.search --stdin
 
 Standalone 默认为 KB_EXECUTE_URL（站点根或 /kb/atomix/execute）及 KB_TOKEN。可传 KB_APP_ID、KB_THREAD_ID、KB_TASK_ID、KB_ATOMIX_SCOPE_ID，与 Java 公开入口对应。Managed 设置 ATOMIX_MODE=managed、DSH_AIS_GATEWAY_URL、DSH_AIS_EXECUTION_TOKEN，目标固定为内部接口，忽略业务身份头，拒绝混合凭据及重定向。两种模式均可设置 ATOMIX_CA_FILE。文件传输使用工作目录内的相对路径，下载目标父目录需存在，最大 256 MiB，默认拒绝覆盖。
 
+当前 Java 的 Catalog 与结构化执行通过 Managed 入口提供。Managed 使用 capabilities list 查看授权命令，Standalone 使用 kb help。托管文件上传遇到 HTTP 409 时，默认 JSON 输出保留 data.approvalId，退出码为 5。审批允许后按同一 Run、目标目录、文件名和文件内容重新上传。
+
 退出码 2 表示参数或输出格式错误，3 配置错误，4 认证失败，5 无权限，6 业务失败或部分完成，7 HTTP/网络错误，8 超时，9 协议不兼容，10 文件错误，130 中断。
 
 ## 离线制品

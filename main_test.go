@@ -107,3 +107,27 @@ func TestManagedFiles(t *testing.T) {
 	_, e = configure(time.Second, "json")
 	assertCode(t, e, 3)
 }
+
+func TestManagedUploadApproval(t *testing.T) {
+	const result = `{"code":409,"message":"pending","data":{"approvalId":"upload-example"}}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusConflict)
+		w.Write([]byte(result))
+	}))
+	defer srv.Close()
+	c := client{http: srv.Client(), origin: srv.URL, base: "/kb/internal/atomix", mode: "managed", header: "Authorization", format: "json"}
+	out, e := os.CreateTemp(t.TempDir(), "output")
+	if e != nil {
+		t.Fatal(e)
+	}
+	previous := os.Stdout
+	os.Stdout = out
+	defer func() { os.Stdout = previous; out.Close() }()
+	_, e = c.request(context.Background(), "POST", c.base+"/files/upload", "multipart/form-data", strings.NewReader(""))
+	assertCode(t, e, 5)
+	b, e := os.ReadFile(out.Name())
+	if e != nil || strings.TrimSpace(string(b)) != result {
+		t.Fatalf("approval result lost: %v %s", e, b)
+	}
+	assertCode(t, c.uploadConflict(strings.NewReader(`{"code":409}`)), 9)
+}

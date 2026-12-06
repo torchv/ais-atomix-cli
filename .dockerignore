@@ -2,3 +2,7 @@
 !dist
 dist/*
 !dist/atomix-linux-*
+
+!skills/
+!skills/ais-atomix/
+!skills/ais-atomix/**

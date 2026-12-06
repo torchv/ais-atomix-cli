@@ -29,6 +29,8 @@ const help = `atomix [--format json|text|raw] [--timeout 60s] COMMAND
   file download --code CODE --save-to FILE [--extract-is true|false]
   file link --code CODE [--extract-is true|false]
   config show | validate
+  capabilities list [--cursor C] | search QUERY [--cursor C] | describe NAME | schema NAME
+  execute NAME --stdin            Read structured arguments as one JSON object
   version
 Bind leading-dash values with --option=value. Use -- before literal positional arguments.`
 
@@ -128,7 +130,7 @@ func (c *client) request(ctx context.Context, method, path, ct string, body io.R
 	req.Header.Set("X-Request-Id", fmt.Sprintf("%x", id))
 	req.Header.Set(c.header, c.token)
 	if c.mode == "standalone" {
-		for k, h := range map[string]string{"KB_APP_ID": "appId", "KB_THREAD_ID": "threadId", "KB_TASK_ID": "taskId", "KB_SCOPE_ID": "X-Atomix-Scope-Id"} {
+		for k, h := range map[string]string{"KB_APP_ID": "appId", "KB_THREAD_ID": "threadId", "KB_TASK_ID": "taskId", "KB_ATOMIX_SCOPE_ID": "X-Atomix-Scope-Id"} {
 			if v := os.Getenv(k); v != "" {
 				req.Header.Set(h, v)
 			}
@@ -166,6 +168,12 @@ type obj = map[string]any
 func (c *client) result(r io.Reader, kind string) error {
 	b, e := limited(r, 16<<20)
 	if e != nil {
+		if errors.Is(e, context.DeadlineExceeded) {
+			return fail(8, "response timed out; check execution status")
+		}
+		if errors.Is(e, context.Canceled) {
+			return fail(130, "response interrupted")
+		}
 		return fail(9, "incomplete or oversized response")
 	}
 	var env struct {
@@ -205,6 +213,9 @@ func (c *client) result(r io.Reader, kind string) error {
 		}
 		return fail(code, "AIS reported failure")
 	}
+	if kind == "schema" {
+		return printSchema(env.Data)
+	}
 	if c.format == "raw" {
 		p, _ := inner["data"].(map[string]any)
 		v, ok := p["outputContent"].(string)
@@ -239,7 +250,13 @@ func (c *client) call(ctx context.Context, path string, payload any, kind string
 		return e
 	}
 	defer res.Body.Close()
-	return c.result(res.Body, kind)
+	err := c.result(res.Body, kind)
+	if err != nil && res.Request != nil {
+		if errors.Is(ctx.Err(), context.Canceled) {
+			return fail(130, "response interrupted")
+		}
+	}
+	return err
 }
 func run(ctx context.Context, a []string) error {
 	fs := flag.NewFlagSet("atomix", flag.ContinueOnError)
@@ -264,6 +281,9 @@ func run(ctx context.Context, a []string) error {
 	if (*format != "json" && *format != "raw" && *format != "text") || *timeout <= 0 {
 		return fail(2, "invalid format or timeout")
 	}
+	if *format == "raw" && !(len(a) >= 2 && a[0] == "kb" && a[1] == "cat") {
+		return fail(2, "raw requires kb cat")
+	}
 	c, e := configure(*timeout, *format)
 	if e != nil {
 		return e
@@ -275,6 +295,10 @@ func run(ctx context.Context, a []string) error {
 			return fail(2, "expected config show or validate")
 		}
 		return json.NewEncoder(os.Stdout).Encode(map[string]string{"mode": c.mode, "endpoint": c.origin + c.base + "/execute"})
+	case "capabilities":
+		return c.catalog(ctx, a[1:])
+	case "execute":
+		return c.structured(ctx, a[1:])
 	case "file":
 		return c.file(ctx, a[1:])
 	case "kb":

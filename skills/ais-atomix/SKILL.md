@@ -4,7 +4,7 @@ description: 通过 Atomix CLI 检索和读取 AIS 企业知识，按授权执�
 ---
 # AIS Atomix
 
-使用 `atomix help` 查看客户端参数。Standalone 可通过 `atomix kb help` 查看业务帮助。Managed 由 Runtime 提供凭据，通过 `atomix capabilities list` 或 `atomix capabilities search search` 发现当前 Run 授权的只读命令。列表的 `data.nextCursor` 非空时，使用同一查询和 `--cursor` 获取下一页。`atomix capabilities describe kb.search` 返回描述和参数定义，`atomix capabilities schema kb.search` 直接输出 inputSchema。
+使用 `atomix kb search --help` 等命令离线查看内置参数和示例。成功发现动态命令后，可用 `atomix execute NAME --help` 查看已缓存的参数定义。Standalone 可通过 `atomix kb help` 查看业务帮助。Managed 由 Runtime 提供凭据，通过 `atomix capabilities list` 或 `atomix capabilities search search` 发现当前 Run 授权的只读命令。列表的 `data.nextCursor` 非空时，使用同一查询和 `--cursor` 获取下一页。`atomix capabilities describe kb.search` 返回描述和参数定义，`atomix capabilities schema kb.search` 直接输出 inputSchema。
 
 Managed 结构化调用示例：`printf '%s' '{"query":"审批权限"}' | atomix execute kb.search --stdin`。托管命令以当前 Run 的目录为准。发现新命令时，使用目录返回的完整名称查询 schema，按其字段构造 JSON，再通过 `atomix execute NAME --stdin` 执行。编辑、发布和删除等操作说明适用于 Standalone。托管文件写入使用 [文件上传审批流程](./references/file-transfer.md)。
 

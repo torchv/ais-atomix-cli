@@ -23,7 +23,7 @@ func (c *client) catalog(ctx context.Context, args []string) error {
 		if len(args) != 2 || !capabilityName.MatchString(args[1]) {
 			return fail(2, "expected capability name")
 		}
-		return c.call(ctx, path+"/"+url.PathEscape(args[1]), nil, args[0])
+		return c.call(ctx, path+"/"+url.PathEscape(args[1]), nil, args[0]+"/"+args[1])
 	case "list", "search":
 		q := url.Values{}
 		rest := args[1:]

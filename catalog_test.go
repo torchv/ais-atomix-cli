@@ -11,6 +11,7 @@ import (
 )
 
 func TestCatalogAndStructured(t *testing.T) {
+	t.Setenv("ATOMIX_HELP_CACHE_DIR", t.TempDir())
 	const name = "kb.new_capability"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer fixture" {

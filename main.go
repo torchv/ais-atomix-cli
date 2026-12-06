@@ -23,7 +23,7 @@ import (
 var version = "dev"
 
 const help = `atomix [--format json|text|raw] [--timeout 60s] COMMAND
-  kb <command> [args...]           Standalone help: atomix kb help. Managed discovery: atomix capabilities list
+  kb <command> [args...]           Local help: atomix kb COMMAND --help
   run COMMAND | --command-file FILE | --stdin
   file upload --file FILE --path-name PATH
   file download --code CODE --save-to FILE [--extract-is true|false]
@@ -32,6 +32,7 @@ const help = `atomix [--format json|text|raw] [--timeout 60s] COMMAND
   capabilities list [--cursor C] | search QUERY [--cursor C] | describe NAME | schema NAME
   execute NAME --stdin            Read structured arguments as one JSON object
   version
+Example: atomix kb search --query "信贷审批" --mode hybrid
 Bind leading-dash values with --option=value. Use -- before literal positional arguments.`
 
 type failure struct {
@@ -216,7 +217,8 @@ func (c *client) result(r io.Reader, kind string) error {
 		}
 		return fail(code, "AIS reported failure")
 	}
-	if kind == "schema" {
+	cacheDiscovery(kind, env.Data)
+	if kind == "schema" || strings.HasPrefix(kind, "schema/") {
 		return printSchema(env.Data)
 	}
 	if c.format == "raw" {
@@ -273,6 +275,9 @@ func run(ctx context.Context, a []string) error {
 		return fail(2, e.Error())
 	}
 	a = fs.Args()
+	if len(a) > 0 && wantsHelp(a) {
+		return localHelp(a)
+	}
 	if len(a) == 0 || a[0] == "help" {
 		fmt.Println(help)
 		return nil

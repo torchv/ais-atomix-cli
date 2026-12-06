@@ -73,3 +73,9 @@ git push github "refs/tags/$VERSION"
 ```
 
 Release 工作流重新测试和交叉构建，校验通过后发布六个二进制、Skill 压缩包及 SHA256SUMS。
+
+## 离线命令帮助
+
+在命令后加 `--help` 或 `-h` 可查看内置参数和示例，例如 `atomix kb search --help`、`atomix file upload --help`。帮助直接包含在二进制中，可在配置服务地址和凭据之前使用。查询字面值时可写 `atomix kb search --query=--help`。
+
+Managed 模式下，成功的 `capabilities list/search/describe/schema` 会缓存响应中带有参数定义的命令。之后即使断网，`atomix execute kb.new_command --help` 也能查看最近发现的 schema 和 JSON 输入示例。首次未缓存时，先联网运行 `atomix capabilities describe kb.new_command`。执行仍使用当前服务端授权。缓存位于当前系统用户缓存目录的 `ais-atomix/help-v1`，可用 `ATOMIX_HELP_CACHE_DIR` 指定可写目录，或为不同环境分别设置目录。

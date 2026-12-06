@@ -1,0 +1,372 @@
+## capabilities
+atomix capabilities list|search|describe|schema
+发现当前授权命令并读取参数定义。
+
+示例
+  atomix capabilities describe kb.search
+
+## capabilities describe
+atomix capabilities describe NAME
+获取指定能力的详细说明和参数。
+
+示例
+  atomix capabilities describe kb.search
+
+## capabilities list
+atomix capabilities list [--cursor CURSOR]
+列出授权命令。用上页 nextCursor 继续。
+
+示例
+  atomix capabilities list
+
+## capabilities schema
+atomix capabilities schema NAME
+输出指定能力的 JSON Schema。
+
+示例
+  atomix capabilities schema kb.search
+
+## capabilities search
+atomix capabilities search QUERY [--cursor CURSOR]
+按关键词搜索授权命令。
+
+示例
+  atomix capabilities search search
+
+## config
+atomix config show|validate
+查看当前配置或验证配置参数。
+
+示例
+  atomix config validate
+
+## config show
+atomix config show
+显示当前模式和接口地址。
+
+示例
+  atomix config show
+
+## config validate
+atomix config validate
+检查当前配置参数。
+
+示例
+  atomix config validate
+
+## execute
+atomix execute NAME --stdin
+标准输入为一个 JSON 对象。使用 execute NAME --help 查看已缓存的能力参数。
+
+示例
+  printf '%s' '{"query":"审批"}' | atomix execute kb.search --stdin
+
+## file
+atomix file upload|download|link
+上传、下载或生成文件链接。
+
+示例
+  atomix file download --help
+
+## file download
+atomix file download --code CODE --save-to FILE [--extract-is true|false]
+CODE 为文档编码，FILE 为本地目标文件，extract-is 选择提取版本。
+
+示例
+  atomix file download --code DOC_123 --save-to report.pdf
+
+## file link
+atomix file link --code CODE [--extract-is true|false]
+按文档编码生成下载链接。
+
+示例
+  atomix file link --code DOC_123
+
+## file upload
+atomix file upload --file FILE --path-name PATH [--file-name NAME]
+FILE 是工作目录内的源文件，PATH 是 AIS 目标目录，NAME 可覆盖上传文件名。
+
+示例
+  atomix file upload --file report.pdf --path-name /团队空间/附件
+
+## help
+atomix help
+显示内置命令目录。
+
+示例
+  atomix help
+
+## kb
+atomix kb COMMAND [ARGS...]
+命令：cat、cp、download_link、edit、init、ls、mkdir、mv、publish、render、rm、search、skill、summary、tree、validate、write、help。别名 dir、sum、s 分别对应 ls、summary、search。
+
+示例
+  atomix kb search --help
+
+## kb cat
+atomix kb cat --name <repo/path.md> | --code <doc_code> [--range A:B | --head N | --tail N] [-n] [--for-edit] [--help]
+
+参数说明:
+  --name         与 --code 二选一。通过路径读取。
+  --code         与 --name 二选一。通过文档 code 读取。
+  --range        可选。行范围 A:B，仅此一项有效。
+  --head         可选。读取前 N 行，与 --range/--tail 互斥。
+  --tail         可选。读取后 N 行，与 --range/--head 互斥。
+  -n             可选。显示行号。
+  --for-edit     可选。用于修改前确认：与 edit 一致优先读取编辑态（无草稿则回退发布版），优先返回原始 HTML（也可能是 Markdown），逻辑上始终为最新可编辑原文。
+  --help         查看用法。
+
+示例
+  atomix kb cat --code DOC_123 -n
+
+## kb cp
+atomix kb cp --from <repo/src> --to <repo/dst> [--recursive] [--exist-ok true|false] [--publish true|false]
+kb cp --doc-code <code> --to <repo/dst> [--exist-ok true|false] [--publish true|false]
+
+参数说明:
+  --from         源路径（与 --doc-code 互斥）。
+  --doc-code     源文档 code（与 --from 互斥）。
+  --to           目标路径，必填。
+  --recursive    目录复制必须显式传递。
+  --exist-ok     目标存在是否允许，默认 false。
+  --publish      复制后是否发布，默认 true。
+  --help         查看用法。
+
+示例
+  atomix kb cp --doc-code DOC_123 --to 团队空间/副本.md
+
+## kb download_link
+atomix kb download_link <code> | --code <code> [--extract-is true|false] [--help]
+
+参数说明:
+  <code>                   必填。文件 code。
+  --code <code>            可选。文件 code，和位置参数二选一。
+  --extract-is true|false  可选。是否下载解析后的内容，默认 true。
+  --extractIs true|false   可选。--extract-is 的别名。
+  --help                   查看用法。
+
+示例
+  atomix kb download_link --code DOC_123
+
+## kb edit
+atomix kb edit (--name <path> | --code <doc_code>) --old-string <text> --new-string <text> [--replace-all true|false] [--help]
+
+Parameter:
+  --name          target document path. mutually exclusive with --code.
+  --code          target document code. mutually exclusive with --name.
+  --old-string    required. exact text to replace.
+  --new-string    required. replacement text.
+  --replace-all   optional. true/false, default false.
+  --help          show usage.
+Notes:
+  This command uses literal string replacement, not regex or patch syntax.
+  old-string must match exactly one location unless --replace-all true is set.
+  Editing submits the document for publication; readable content and search indexes may become ready asynchronously.
+  Use write to create new documents.
+
+示例
+  atomix kb edit --code DOC_123 --old-string 旧标题 --new-string 新标题
+
+## kb help
+atomix kb help
+从 Standalone 服务读取业务帮助。查看本地目录用 atomix kb --help。
+
+示例
+  atomix kb help
+
+## kb init
+atomix kb init <skill-name> [--help]
+
+参数说明:
+  <skill-name>   必填。skill 名称。
+  --help         查看用法。
+
+示例
+  atomix kb init review-skill
+
+## kb ls
+atomix kb ls [path] [-l] [--page_no P] [--page_size N] [--help]
+
+参数说明:
+  path           可选。repo 或目录路径。
+  -l             可选。输出详细信息（大小/更新时间/状态/权限）。
+  --page_no      可选。页码，从 1 开始（别名 --page），默认 1。
+  --page_size    可选。每页数量（别名 --page-size），默认 20。
+  --help         查看用法。
+
+示例
+  atomix kb ls 团队空间/docs -l
+
+## kb mkdir
+atomix kb mkdir <repo/dir/> | --repo-code <code> --path <dir/>
+         [-p|--parents] [--exist-ok true|false] [--help]
+
+参数说明:
+  <repo/dir/>    与 --repo-code/--path 二选一。
+  --repo-code    与 --path 配合使用。
+  --path         与 --repo-code 配合使用。
+  -p/--parents   可选。递归创建父目录，默认 true。
+  --exist-ok     可选。已存在是否忽略，默认 true。
+  --help         查看用法。
+
+示例
+  atomix kb mkdir --repo-code TEAM --path reports/ --parents
+
+## kb mv
+atomix kb mv <src> <dst> | --from <src> --to <dst> | --doc-code <code> --to <dst>
+         [--if-match <etag>] [--help]
+
+参数说明:
+  <src> <dst>    位置参数路径。
+  --from         源路径。
+  --to           目标路径。
+  --doc-code     以文档 code 为准（与 src/from 互斥）。
+  --if-match     可选。乐观锁 etag。
+  --help         查看用法。
+
+示例
+  atomix kb mv --doc-code DOC_123 --to 团队空间/archive/report.md
+
+## kb publish
+atomix kb publish --doc-code <code> | --name <repo/path.md> [--if-match <etag>] [--help]
+
+参数说明:
+  --doc-code     与 --name 二选一。
+  --name         与 --doc-code 二选一。
+  --if-match     可选。乐观锁 etag。
+  --help         查看用法。
+
+示例
+  atomix kb publish --doc-code DOC_123
+
+## kb render
+atomix kb render <doc_code,doc_code,...> [--help]
+
+参数说明:
+  <doc_code,...> 必填。文档 code 列表，逗号分隔。
+  --help         查看用法。
+
+示例
+  atomix kb render DOC_123,DOC_456
+
+## kb rm
+atomix kb rm <repo/path.md> | --doc-code <code> [--if-match <etag>] [--help]
+
+参数说明:
+  <repo/path.md> 与 --doc-code 二选一。
+  --doc-code     与路径二选一。
+  --if-match     可选。乐观锁 etag。
+  --help         查看用法。
+
+示例
+  atomix kb rm --doc-code DOC_123
+
+## kb search
+atomix kb search (--query TEXT | "query") [scope] [--topk N] [--offset N | --page P --page-size K]
+         [--repo <name>] [--path <prefix>] [--file <glob>]
+         [--doc-code <code> | --codes <c1,c2>] [--repo-code <code>]
+         [--mode lex|sem|hybrid]
+         [--ontology] [--summary] [--help]
+
+参数说明:
+  --query TEXT   搜索关键词，也可作为位置参数传入。
+  --mode MODE    选择 lex（词法）、sem（语义）或 hybrid（混合）。
+  scope          可选。快捷作用域路径（如 repo/docs/）。
+  --topk         可选。返回数量，默认 20。
+  --offset       可选。偏移分页，与 --page/--page-size 互斥。
+  --page         可选。页码，与 --offset 互斥。
+  --page-size    可选。每页大小。
+  --repo         可选。限制仓库名。
+  --path         可选。限制路径前缀。
+  --file         可选。按存储的完整名称过滤（不使用加工后缀）；无通配符精确且区分大小写，仅支持 *.ext、name.ext、prefix*.ext、*suffix.ext、*part*.ext、prefix*、*suffix、*part*（不支持 ? 或中间多 *）。
+  --doc-code     可选。限定单文档。
+  --codes        可选。限定多文档（逗号分隔）。
+  --repo-code    可选。限定仓库 code。
+  --lex          可选。词法检索（默认）。
+  --sem          可选。语义检索。
+  --hybrid       可选。混合检索。
+  --ontology     可选。仅检索可访问的 AIS-Ontology 同名本体库（忽略大小写），如 kb search --ontology "净敞口"。
+                 范围优先级最高，覆盖 repo/repo-code、位置 scope、path、file、doc-code/codes；
+                 权限不变，无可访问本体库时返回空结果，不回退其他库。
+  --summary      可选。仅搜索摘要。
+  --help         查看用法。
+
+示例
+  atomix kb search --query "信贷审批" --mode hybrid --topk 5
+
+## kb skill
+atomix kb skill <skill_code>
+kb skill -g <sub_doc_code>
+
+参数说明:
+  <skill_code>  技能 code。
+  -g            子文档模式，后接子文档 code。
+  --help        查看用法。
+
+示例
+  atomix kb skill SKILL_123
+
+## kb summary
+atomix kb summary --name <repo/path.md> | --code <doc_code> [--help]
+
+参数说明:
+  --name         与 --code 二选一。通过路径获取摘要。
+  --code         与 --name 二选一。通过文档 code 获取摘要。
+  --help         查看用法。
+
+示例
+  atomix kb summary --code DOC_123
+
+## kb tree
+atomix kb tree <repo/path/> [-L N|--depth N] [--limit N] [--max-nodes N] [--help]
+
+参数说明:
+  <repo/path/>   必填。树形展开的根路径。
+  -L, --depth    可选。展开深度，默认 3，上限 10。
+  --limit        可选。每目录最大条目数，默认 20，上限 100。
+  --max-nodes    可选。全树节点预算（含根），默认/上限 500。输出另限 UTF-8 64 KiB；截断后请指定子目录或使用 ls。
+  --help         查看用法。
+
+示例
+  atomix kb tree 团队空间/docs/ -L 2
+
+## kb validate
+atomix kb validate <skill-code> [--help]
+
+参数说明:
+  <skill-code>   必填。skill 知识库 code。
+  --help         查看用法。
+
+示例
+  atomix kb validate SKILL_123
+
+## kb write
+atomix kb write --name <repo/path.md> | --repo-code <code> --path <path>
+         --content <text> | --content-url <url> [--if-match <etag>] [--help]
+
+参数说明:
+  --name         与 --repo-code/--path 二选一。完整路径。
+  --repo-code    与 --name 二选一。仓库 code。
+  --path         与 --repo-code 配合使用。
+  --content      必填。文本直接写入。
+  --content-url  必填。请求写入的URL。
+  --if-match     可选。乐观锁 etag。
+  --help         查看用法。
+创建文档会提交发布，正文与索引可能异步就绪；不支持草稿创建。
+
+示例
+  atomix kb write --name 团队空间/示例.md --content '<p>示例</p>'
+
+## run
+atomix run COMMAND | --command-file FILE | --stdin
+从一个字符串、文件或标准输入读取一条完整命令。
+
+示例
+  atomix run "kb ls"
+
+## version
+atomix version
+显示 CLI 版本。
+
+示例
+  atomix version

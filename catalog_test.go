@@ -13,12 +13,15 @@ import (
 func TestCatalogAndStructured(t *testing.T) {
 	const name = "kb.new_capability"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer fixture" {
+			t.Error("missing managed authorization")
+		}
 		switch r.URL.Path {
 		case "/kb/internal/atomix/capabilities":
 			if r.URL.Query().Get("query") != "支付 & 结算" || r.URL.Query().Get("cursor") != "+/=" {
 				t.Error("incorrect query")
 			}
-			w.Write([]byte(`{"code":8200,"data":{"items":[]}}`))
+			w.Write([]byte(`{"code":8200,"data":{"items":[{"name":"kb.new_capability"}]}}`))
 		case "/kb/internal/atomix/capabilities/" + name:
 			w.Write([]byte(`{"code":8200,"data":{"inputSchema":{"type":"object"}}}`))
 		case "/kb/internal/atomix/execute-structured":
@@ -35,10 +38,14 @@ func TestCatalogAndStructured(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	c := client{http: srv.Client(), origin: srv.URL, base: "/kb/internal/atomix", header: "Authorization", token: "Bearer fixture", format: "json"}
+	t.Setenv("ATOMIX_MODE", "managed")
+	t.Setenv("KB_TOKEN", "")
+	t.Setenv("KB_EXECUTE_URL", "")
+	t.Setenv("DSH_AIS_GATEWAY_URL", srv.URL)
+	t.Setenv("DSH_AIS_EXECUTION_TOKEN", "fixture")
 	ctx := context.Background()
 	for _, args := range [][]string{{"search", "支付 & 结算", "--cursor", "+/="}, {"schema", name}, {"describe", name}} {
-		if e := c.catalog(ctx, args); e != nil {
+		if e := run(ctx, append([]string{"capabilities"}, args...)); e != nil {
 			t.Fatal(e)
 		}
 	}
@@ -51,7 +58,7 @@ func TestCatalogAndStructured(t *testing.T) {
 	defer func() { os.Stdin = old; r.Close() }()
 	w.WriteString(`{"id":9007199254740993}`)
 	w.Close()
-	if e = c.structured(ctx, []string{name, "--stdin"}); e != nil {
+	if e = run(ctx, []string{"execute", name, "--stdin"}); e != nil {
 		t.Fatal(e)
 	}
 }

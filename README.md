@@ -39,3 +39,37 @@ docker run --network none --rm ais-atomix-cli:local-arm64 version
 Runtime 同架构镜像可用 `COPY --from=ais-atomix-cli:local-arm64 /atomix /usr/local/bin/atomix`。也可校验后复制 dist 中对应架构的二进制。发布时使用制品镜像 digest 或校验过的版本制品。
 
 制品镜像同时提供 /skills/ais-atomix。独立 Skill 压缩包 dist/ais-atomix-skill.tar.gz 包含读、写、编辑与文件传输说明，来源版本和许可见包内 NOTICE 与 LICENSE。
+
+## macOS 本机构建与下载
+
+安装与 go.mod 兼容的 Go 后，在仓库根目录执行：
+
+```sh
+make test
+go build -trimpath -o atomix .
+./atomix help
+```
+
+从 [GitHub Releases](https://github.com/torchv/ais-atomix-cli/releases) 选择版本。Apple Silicon 使用 `atomix-darwin-arm64`，Intel Mac 使用 `atomix-darwin-amd64`。将二进制与同版本的 SHA256SUMS 下载到同一目录，然后执行：
+
+```sh
+asset="atomix-darwin-$(case "$(uname -m)" in arm64) echo arm64 ;; x86_64) echo amd64 ;; esac)"
+grep "  ${asset}$" SHA256SUMS | shasum -a 256 -c - &&
+  chmod +x "$asset" && "./$asset" version
+```
+
+Linux 和 Windows 按系统及架构下载对应文件。需要 Skill 时另行下载并校验 ais-atomix-skill.tar.gz，解压后使用 ais-atomix 目录。
+
+## 发布版本
+
+维护者将待发布提交推送到 GitHub 默认分支，再推送一个未使用的版本标签。以下命令假设 GitHub remote 名为 github，VERSION 已设置为新版本（如 v0.1.0-rc.1）。带连字符的标签创建预发布。
+
+```sh
+make test release VERSION="${VERSION:?请设置版本号}"
+(cd dist && shasum -a 256 -c SHA256SUMS)
+git push github HEAD:master
+git tag -a "$VERSION" -m "$VERSION"
+git push github "refs/tags/$VERSION"
+```
+
+Release 工作流重新测试和交叉构建，校验通过后发布六个二进制、Skill 压缩包及 SHA256SUMS。
